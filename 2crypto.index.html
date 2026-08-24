@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crypto 369 | Live Market & Terminology Hub</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card-bg: #151a23;
+      --accent: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --border: #232a36;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background-color: var(--bg); color: var(--text); display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 520px; padding: 20px 16px 80px; }
+
+    /* Header */
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .brand { font-size: 1.4rem; font-weight: 800; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .live-indicator { width: 8px; height: 8px; background: var(--green); border-radius: 50%; box-shadow: 0 0 8px var(--green); }
+
+    /* Nav Tabs */
+    .nav-tabs { display: flex; gap: 8px; margin-bottom: 20px; background: var(--card-bg); padding: 4px; border-radius: 12px; border: 1px solid var(--border); }
+    .tab-btn { flex: 1; padding: 10px; background: transparent; border: none; color: var(--text-muted); font-weight: 600; font-size: 0.9rem; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+    .tab-btn.active { background: var(--accent); color: #000000; }
+
+    /* Views */
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    /* Search */
+    .search-input { width: 100%; background: var(--card-bg); border: 1px solid var(--border); padding: 12px 16px; border-radius: 12px; color: var(--text); font-size: 0.95rem; outline: none; margin-bottom: 16px; }
+    .search-input:focus { border-color: var(--accent); }
+
+    /* Market Overview */
+    .stats-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; }
+    .stat-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .stat-card span { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
+    .stat-card h3 { font-size: 1.1rem; margin-top: 4px; font-weight: 700; }
+
+    /* Crypto Cards */
+    .crypto-list, .terms-list { display: flex; flex-direction: column; gap: 10px; }
+    .crypto-card, .term-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    
+    .crypto-card { display: flex; justify-content: space-between; align-items: center; }
+    .crypto-left { display: flex; align-items: center; gap: 12px; }
+    .crypto-icon { width: 36px; height: 36px; border-radius: 50%; }
+    .crypto-name { font-size: 0.95rem; font-weight: 700; }
+    .crypto-symbol { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
+    .crypto-price { font-size: 0.95rem; font-weight: 700; text-align: right; }
+    .crypto-change { font-size: 0.8rem; font-weight: 600; text-align: right; margin-top: 2px; }
+
+    .term-title { font-weight: 700; color: var(--accent); font-size: 1rem; margin-bottom: 4px; }
+    .term-desc { font-size: 0.88rem; color: var(--text-muted); line-height: 1.4; }
+
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <span class="live-indicator"></span>
+        Crypto 369
+      </div>
+      <span style="font-size: 0.8rem; color: var(--text-muted);" id="lastUpdated">Auto-updating...</span>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('market')">Live Market</button>
+      <button class="tab-btn" onclick="switchTab('terms')">Dictionary (A–Z)</button>
+    </div>
+
+    <!-- TAB 1: Live Market -->
+    <div class="view-section active" id="marketSection">
+      <div class="stats-row">
+        <div class="stat-card">
+          <span>BTC Dominance</span>
+          <h3 id="btcDominance">-- %</h3>
+        </div>
+        <div class="stat-card">
+          <span>24h Global Vol</span>
+          <h3 id="globalVol">--</h3>
+        </div>
+      </div>
+
+      <input type="text" class="search-input" id="searchCoin" placeholder="Search coin (BTC, SOL, ETH)..." onkeyup="filterCoins()" />
+      <div class="crypto-list" id="cryptoList">
+        <div style="text-align: center; padding: 20px; color: var(--text-muted);">Loading live market feed...</div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Crypto Terms Dictionary -->
+    <div class="view-section" id="termsSection">
+      <input type="text" class="search-input" id="searchTerm" placeholder="Search term (e.g., Gas, HODL, DeFi)..." onkeyup="filterTerms()" />
+      <div class="terms-list" id="termsList"></div>
+    </div>
+  </div>
+
+  <script>
+    let coinData = [];
+    const dictionary = [
+      { term: "HODL", desc: "Hold On for Dear Life — Holding onto crypto long-term rather than selling during price drops." },
+      { term: "Bull Market", desc: "A prolonged period where market prices are rising and trader confidence is high." },
+      { term: "Bear Market", desc: "A prolonged market downtrend where prices fall consistently by 20% or more." },
+      { term: "Whale", desc: "An investor or fund that holds a massive amount of crypto and can move prices with large orders." },
+      { term: "Gas Fees", desc: "Transaction fees paid to network validators to execute transfers and smart contracts on blockchains." },
+      { term: "DeFi", desc: "Decentralized Finance — Financial applications running on smart contracts without traditional banks." },
+      { term: "Stablecoin", desc: "Cryptocurrencies pegged 1:1 to reserve assets like the US Dollar (USDT, USDC)." },
+      { term: "ATH / ATL", desc: "All-Time High (highest recorded price) / All-Time Low (lowest recorded price)." },
+      { term: "Staking", desc: "Locking up proof-of-stake coins to help validate network transactions in return for yield." },
+      { term: "Rug Pull", desc: "A scam where developers hype up a project, pull the liquidity pool, and disappear with investors' money." },
+      { term: "Halving", desc: "A programmed Bitcoin event cutting miner block rewards by 50% every 210,000 blocks (~4 years)." },
+      { term: "Cold Wallet", desc: "An offline hardware device (Ledger, Trezor) storing private keys away from internet attacks." }
+    ];
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+
+      if (tabName === 'market') {
+        document.querySelectorAll('.tab-btn')[0].classList.add('active');
+        document.getElementById('marketSection').classList.add('active');
+      } else {
+        document.querySelectorAll('.tab-btn')[1].classList.add('active');
+        document.getElementById('termsSection').classList.add('active');
+        renderTerms(dictionary);
+      }
+    }
+
+    async function fetchCryptoMarket() {
+      try {
+        const res = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=30&page=1&sparkline=false');
+        coinData = await res.json();
+        renderCryptoList(coinData);
+
+        const globalRes = await fetch('https://api.coingecko.com/api/v3/global');
+        const globalData = await globalRes.json();
+        document.getElementById('btcDominance').innerText = globalData.data.market_cap_percentage.btc.toFixed(1) + '%';
+        document.getElementById('globalVol').innerText = '$' + (globalData.data.total_volume.usd / 1e9).toFixed(1) + 'B';
+        
+        const now = new Date();
+        document.getElementById('lastUpdated').innerText = `Updated ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function renderCryptoList(items) {
+      const container = document.getElementById('cryptoList');
+      container.innerHTML = '';
+      items.forEach(coin => {
+        const isPos = coin.price_change_percentage_24h >= 0;
+        const card = document.createElement('div');
+        card.className = 'crypto-card';
+        card.innerHTML = `
+          <div class="crypto-left">
+            <img class="crypto-icon" src="${coin.image}" alt="${coin.name}">
+            <div>
+              <div class="crypto-name">${coin.name}</div>
+              <div class="crypto-symbol">${coin.symbol} • Rank #${coin.market_cap_rank}</div>
+            </div>
+          </div>
+          <div>
+            <div class="crypto-price">$${coin.current_price.toLocaleString()}</div>
+            <div class="crypto-change ${isPos ? 'green' : 'red'}">${isPos ? '+' : ''}${coin.price_change_percentage_24h ? coin.price_change_percentage_24h.toFixed(2) : 0}%</div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderTerms(items) {
+      const container = document.getElementById('termsList');
+      container.innerHTML = '';
+      items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'term-card';
+        card.innerHTML = `
+          <div class="term-title">${item.term}</div>
+          <div class="term-desc">${item.desc}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function filterCoins() {
+      const q = document.getElementById('searchCoin').value.toLowerCase();
+      renderCryptoList(coinData.filter(c => c.name.toLowerCase().includes(q) || c.symbol.toLowerCase().includes(q)));
+    }
+
+    function filterTerms() {
+      const q = document.getElementById('searchTerm').value.toLowerCase();
+      renderTerms(dictionary.filter(t => t.term.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q)));
+    }
+
+    fetchCryptoMarket();
+    setInterval(fetchCryptoMarket, 45000);
+  </script>
+</body>
+</html>
